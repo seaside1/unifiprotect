@@ -224,6 +224,15 @@ public abstract class UniFiProtectRequest {
         for (Entry<String, String> entry : bodyParameters.entrySet()) {
             try {
                 jsonElement = jsonParser.parse(entry.getValue());
+
+                   // An empty value parses to JsonNull and serializes to `null`.
+                   // Newer UniFi OS firmware rejects e.g. "token":null with HTTP 400,
+                   // which makes login fail with TOKEN_MISSING. Keep empty/blank
+                   // values as string primitives instead (e.g. "token":"").
+                   if (jsonElement == null || jsonElement.isJsonNull()) {
+                       jsonElement = new JsonPrimitive(entry.getValue());
+                   }
+   
             } catch (JsonSyntaxException e) {
                 jsonElement = new JsonPrimitive(entry.getValue());
             }
